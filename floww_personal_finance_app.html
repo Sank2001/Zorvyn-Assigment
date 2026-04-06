@@ -1,0 +1,994 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0E0F14;
+    --surface: #16181F;
+    --surface2: #1E2029;
+    --surface3: #252832;
+    --border: rgba(255,255,255,0.07);
+    --text: #F0EFE9;
+    --text2: #9795A0;
+    --text3: #5E5C68;
+    --accent: #C5F135;
+    --accent2: #7B6EF6;
+    --accent3: #F5A623;
+    --accent4: #4ECDC4;
+    --danger: #FF6B6B;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: 'DM Sans', sans-serif;
+    --font-display: 'Playfair Display', serif;
+  }
+
+  #app {
+    font-family: var(--font);
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    max-width: 420px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen { display: none; flex-direction: column; min-height: 100vh; animation: fadeIn 0.3s ease; }
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes drawBar { from { width: 0; } to { width: var(--w); } }
+  @keyframes countUp { from { opacity: 0; } to { opacity: 1; } }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 20px 0; min-height: 56px;
+  }
+  .topbar-title { font-size: 15px; font-weight: 500; color: var(--text2); letter-spacing: 0.02em; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent4));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #fff;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface2); border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; transition: background 0.2s;
+  }
+  .icon-btn:hover { background: var(--surface3); }
+
+  .bottom-nav {
+    position: sticky; bottom: 0;
+    background: var(--surface);
+    border-top: 0.5px solid var(--border);
+    display: flex; padding: 12px 0 20px;
+    z-index: 10;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; cursor: pointer; padding: 4px 0;
+    transition: all 0.2s;
+  }
+  .nav-icon {
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; border-radius: 8px; transition: all 0.2s;
+  }
+  .nav-label { font-size: 10px; color: var(--text3); font-weight: 500; letter-spacing: 0.03em; transition: color 0.2s; }
+  .nav-item.active .nav-label { color: var(--accent); }
+  .nav-item.active .nav-icon { background: rgba(197,241,53,0.12); }
+
+  .scroll-area { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* HOME SCREEN */
+  .balance-card {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .balance-card::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 140px; height: 140px; border-radius: 50%;
+    background: rgba(197,241,53,0.06);
+  }
+  .balance-label { font-size: 12px; color: var(--text3); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+  .balance-amount {
+    font-family: var(--font-display);
+    font-size: 38px; font-weight: 400; color: var(--text);
+    letter-spacing: -0.02em; margin-bottom: 16px;
+  }
+  .balance-amount span { color: var(--accent); }
+  .balance-row { display: flex; gap: 12px; }
+  .balance-stat {
+    flex: 1; background: rgba(255,255,255,0.04);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+  }
+  .stat-label { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+  .stat-val { font-size: 15px; font-weight: 500; }
+  .stat-val.green { color: var(--accent); }
+  .stat-val.red { color: var(--danger); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 15px; font-weight: 500; color: var(--text); }
+  .section-link { font-size: 12px; color: var(--accent2); cursor: pointer; }
+
+  .quick-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+  .quick-action {
+    flex: 1; background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .quick-action:hover { background: var(--surface3); transform: translateY(-1px); }
+  .qa-icon { font-size: 20px; }
+  .qa-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+
+  .mood-banner {
+    background: linear-gradient(135deg, rgba(123,110,246,0.2), rgba(78,205,196,0.1));
+    border: 0.5px solid rgba(123,110,246,0.3);
+    border-radius: var(--radius); padding: 16px;
+    margin-bottom: 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 14px;
+    transition: all 0.2s;
+  }
+  .mood-banner:hover { border-color: rgba(123,110,246,0.6); }
+  .mood-emoji { font-size: 32px; }
+  .mood-text { flex: 1; }
+  .mood-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .mood-sub { font-size: 12px; color: var(--text2); }
+  .mood-arrow { color: var(--text3); font-size: 18px; }
+
+  .tx-list { display: flex; flex-direction: column; gap: 2px; }
+  .tx-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 0.5px solid var(--border);
+  }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .tx-meta { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .tx-amount { font-size: 15px; font-weight: 500; }
+  .tx-amount.debit { color: var(--danger); }
+  .tx-amount.credit { color: var(--accent); }
+
+  /* INSIGHTS SCREEN */
+  .insight-header { text-align: center; padding: 16px 0 20px; }
+  .insight-period {
+    display: inline-flex; background: var(--surface2);
+    border: 0.5px solid var(--border); border-radius: 20px; padding: 4px;
+    margin-bottom: 20px;
+  }
+  .period-btn {
+    padding: 6px 16px; border-radius: 16px; font-size: 12px;
+    font-weight: 500; cursor: pointer; transition: all 0.2s; color: var(--text3);
+  }
+  .period-btn.active { background: var(--accent2); color: #fff; }
+
+  .donut-wrap { display: flex; justify-content: center; margin-bottom: 20px; position: relative; }
+  .donut-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .donut-amt { font-size: 22px; font-weight: 500; color: var(--text); }
+  .donut-lbl { font-size: 11px; color: var(--text3); }
+
+  .cat-bars { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .cat-bar-item { }
+  .cat-bar-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .cat-bar-name { font-size: 13px; color: var(--text2); }
+  .cat-bar-amt { font-size: 13px; font-weight: 500; color: var(--text); }
+  .cat-bar-track {
+    height: 6px; background: var(--surface3);
+    border-radius: 3px; overflow: hidden;
+  }
+  .cat-bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .insight-cards { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .insight-card {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .insight-card-header { display: flex; align-items: flex-start; gap: 12px; }
+  .insight-pill {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    margin-bottom: 8px; display: inline-block;
+  }
+  .pill-warn { background: rgba(245,166,35,0.15); color: var(--accent3); }
+  .pill-good { background: rgba(197,241,53,0.15); color: var(--accent); }
+  .pill-tip { background: rgba(123,110,246,0.15); color: var(--accent2); }
+  .insight-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  /* GOALS SCREEN */
+  .goal-score-card {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .score-ring { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+  .score-num {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .score-big { font-size: 22px; font-weight: 500; color: var(--accent); }
+  .score-max { font-size: 10px; color: var(--text3); }
+  .score-info { flex: 1; }
+  .score-title { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .score-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+
+  .goals-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .goal-card {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 16px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .goal-card:hover { border-color: rgba(255,255,255,0.15); }
+  .goal-card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .goal-icon-wrap {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .goal-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .goal-sub { font-size: 12px; color: var(--text3); }
+  .goal-progress-bar {
+    height: 6px; background: var(--surface3); border-radius: 3px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .goal-fill { height: 100%; border-radius: 3px; transition: width 0.8s; }
+  .goal-footer { display: flex; justify-content: space-between; }
+  .goal-saved { font-size: 12px; color: var(--text2); }
+  .goal-pct { font-size: 12px; font-weight: 500; }
+
+  .add-goal-btn {
+    width: 100%; padding: 14px;
+    background: transparent; border: 1px dashed var(--surface3);
+    border-radius: var(--radius); color: var(--text3);
+    font-family: var(--font); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .add-goal-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* MOOD SCREEN */
+  .mood-screen-head { text-align: center; padding: 16px 0 24px; }
+  .mood-screen-title { font-family: var(--font-display); font-size: 26px; color: var(--text); margin-bottom: 6px; }
+  .mood-screen-sub { font-size: 13px; color: var(--text3); }
+  .mood-date { font-size: 11px; color: var(--accent2); background: rgba(123,110,246,0.1); padding: 4px 12px; border-radius: 12px; display: inline-block; margin-bottom: 20px; }
+
+  .mood-question { font-size: 16px; font-weight: 500; color: var(--text); margin-bottom: 16px; text-align: center; }
+  .mood-options { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+  .mood-opt {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 14px 12px; cursor: pointer;
+    transition: all 0.25s; min-width: 72px;
+  }
+  .mood-opt:hover { border-color: var(--accent2); transform: translateY(-2px); }
+  .mood-opt.selected { border-color: var(--accent2); background: rgba(123,110,246,0.12); }
+  .mood-emoji-lg { font-size: 28px; }
+  .mood-opt-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+
+  .mood-slider-wrap { margin-bottom: 24px; }
+  .mood-slider-title { font-size: 14px; color: var(--text2); margin-bottom: 12px; }
+  .mood-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, var(--accent2) 60%, var(--surface3) 60%);
+    outline: none; cursor: pointer;
+  }
+  .mood-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent2); cursor: pointer; border: 3px solid var(--bg);
+  }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+  .mood-journal { margin-bottom: 24px; }
+  .mood-journal textarea {
+    width: 100%; background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px; color: var(--text);
+    font-family: var(--font); font-size: 13px; resize: none; outline: none;
+    transition: border-color 0.2s; line-height: 1.6;
+  }
+  .mood-journal textarea:focus { border-color: rgba(123,110,246,0.5); }
+  .mood-journal textarea::placeholder { color: var(--text3); }
+
+  .cta-btn {
+    width: 100%; padding: 15px;
+    background: var(--accent2); border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: var(--font); font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .cta-btn:hover { background: #6A5EE8; transform: translateY(-1px); }
+  .cta-btn.accent-green { background: var(--accent); color: #0E0F14; }
+  .cta-btn.accent-green:hover { background: #B4DC2A; }
+
+  /* MOOD HISTORY */
+  .mood-history { margin-top: 24px; }
+  .mood-week { display: flex; gap: 8px; margin-bottom: 20px; }
+  .mood-day-dot {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .dot-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    border: 0.5px solid var(--border);
+  }
+  .dot-circle.filled { background: rgba(123,110,246,0.2); border-color: var(--accent2); }
+  .dot-day { font-size: 10px; color: var(--text3); }
+
+  /* PROFILE / SETTINGS */
+  .profile-hero { text-align: center; padding: 24px 0 20px; }
+  .profile-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent4));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 600; color: #fff;
+    margin: 0 auto 12px;
+  }
+  .profile-name { font-size: 20px; font-weight: 500; color: var(--text); }
+  .profile-role { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+  .settings-group { margin-bottom: 24px; }
+  .settings-group-title { font-size: 11px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+  .setting-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 0.5px solid var(--border); cursor: pointer;
+  }
+  .setting-item:last-child { border-bottom: none; }
+  .setting-left { display: flex; align-items: center; gap: 12px; }
+  .setting-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--surface2); display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .setting-label { font-size: 14px; color: var(--text); }
+  .setting-sub { font-size: 12px; color: var(--text3); }
+  .setting-arrow { color: var(--text3); font-size: 16px; }
+  .toggle {
+    width: 42px; height: 24px; background: var(--accent2); border-radius: 12px;
+    position: relative; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    transition: transform 0.2s;
+  }
+  .toggle.off { background: var(--surface3); }
+  .toggle.off::after { transform: translateX(0); }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* Onboarding */
+  .onboard-screen {
+    min-height: 100vh; display: flex; flex-direction: column;
+    padding: 40px 28px; justify-content: center; align-items: center;
+    text-align: center;
+  }
+  .onboard-logo { font-family: var(--font-display); font-size: 32px; color: var(--accent); margin-bottom: 4px; }
+  .onboard-tagline { font-size: 13px; color: var(--text3); margin-bottom: 48px; }
+  .onboard-illustration { font-size: 80px; margin-bottom: 32px; animation: pulse 3s infinite; }
+  .onboard-title { font-size: 26px; font-weight: 500; color: var(--text); margin-bottom: 12px; line-height: 1.3; }
+  .onboard-body { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 40px; max-width: 300px; }
+  .onboard-dots { display: flex; gap: 8px; margin-bottom: 32px; }
+  .odot { width: 6px; height: 6px; border-radius: 3px; background: var(--surface3); transition: all 0.3s; }
+  .odot.active { width: 24px; background: var(--accent2); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(197,241,53,0.1); border: 0.5px solid rgba(197,241,53,0.3);
+    border-radius: 20px; padding: 4px 12px; margin-bottom: 12px;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .badge-text { font-size: 11px; color: var(--accent); font-weight: 500; }
+</style>
+
+<div id="app">
+
+  <!-- ONBOARDING SCREEN -->
+  <div class="screen active" id="screen-onboard">
+    <div class="onboard-screen">
+      <div class="onboard-logo">floww</div>
+      <div class="onboard-tagline">money, simplified</div>
+      <div class="onboard-illustration" id="ob-emoji">💸</div>
+      <div class="badge"><div class="badge-dot"></div><div class="badge-text" id="ob-badge">For first-job professionals</div></div>
+      <div class="onboard-title" id="ob-title">Your money,<br>finally making sense</div>
+      <div class="onboard-body" id="ob-body">Track spending, build goals, and understand your habits — without the spreadsheets or overwhelm.</div>
+      <div class="onboard-dots">
+        <div class="odot active" id="odot-0"></div>
+        <div class="odot" id="odot-1"></div>
+        <div class="odot" id="odot-2"></div>
+      </div>
+      <button class="cta-btn" id="ob-next-btn" onclick="obNext()">Get started →</button>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen" id="screen-home">
+    <div class="topbar">
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:1px;">Good morning,</div>
+        <div style="font-size:16px;font-weight:500;color:var(--text);">Aryan 👋</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="icon-btn">🔔</div>
+        <div class="avatar">A</div>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="balance-card">
+        <div class="balance-label">Total Balance</div>
+        <div class="balance-amount">₹<span>2,84,590</span></div>
+        <div class="balance-row">
+          <div class="balance-stat">
+            <div class="stat-label">Income this month</div>
+            <div class="stat-val green">+₹72,000</div>
+          </div>
+          <div class="balance-stat">
+            <div class="stat-label">Spent this month</div>
+            <div class="stat-val red">-₹38,240</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <div class="quick-action" onclick="showScreen('screen-mood')">
+          <div class="qa-icon">💭</div>
+          <div class="qa-label">Money Mood</div>
+        </div>
+        <div class="quick-action" onclick="showScreen('screen-goals')">
+          <div class="qa-icon">🎯</div>
+          <div class="qa-label">Goals</div>
+        </div>
+        <div class="quick-action" onclick="showScreen('screen-insights')">
+          <div class="qa-icon">📊</div>
+          <div class="qa-label">Insights</div>
+        </div>
+        <div class="quick-action">
+          <div class="qa-icon">➕</div>
+          <div class="qa-label">Add</div>
+        </div>
+      </div>
+
+      <div class="mood-banner" onclick="showScreen('screen-mood')">
+        <div class="mood-emoji">😌</div>
+        <div class="mood-text">
+          <div class="mood-title">Today's Money Mood</div>
+          <div class="mood-sub">How did your spending feel this week? Tap to reflect →</div>
+        </div>
+        <div class="mood-arrow">›</div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Recent Transactions</div>
+        <div class="section-link" onclick="showScreen('screen-insights')">See all</div>
+      </div>
+      <div class="tx-list">
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(78,205,196,0.12);">🛒</div>
+          <div class="tx-info">
+            <div class="tx-name">Zepto Groceries</div>
+            <div class="tx-meta">Today, 11:23 AM · Essentials</div>
+          </div>
+          <div class="tx-amount debit">-₹847</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(197,241,53,0.1);">💼</div>
+          <div class="tx-info">
+            <div class="tx-name">Salary Credit</div>
+            <div class="tx-meta">Yesterday · Income</div>
+          </div>
+          <div class="tx-amount credit">+₹72,000</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(245,166,35,0.12);">🍕</div>
+          <div class="tx-info">
+            <div class="tx-name">Swiggy Order</div>
+            <div class="tx-meta">Yesterday, 8:30 PM · Food</div>
+          </div>
+          <div class="tx-amount debit">-₹412</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(123,110,246,0.12);">🎬</div>
+          <div class="tx-info">
+            <div class="tx-name">Netflix Premium</div>
+            <div class="tx-meta">Apr 4 · Subscription</div>
+          </div>
+          <div class="tx-amount debit">-₹649</div>
+        </div>
+        <div class="tx-item">
+          <div class="tx-icon" style="background:rgba(255,107,107,0.12);">🏏</div>
+          <div class="tx-info">
+            <div class="tx-name">Dream11 Contest</div>
+            <div class="tx-meta">Apr 3 · Entertainment</div>
+          </div>
+          <div class="tx-amount debit">-₹500</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav" id="nav-home">
+      <div class="nav-item active" onclick="switchNav(0,'screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="switchNav(1,'screen-insights')"><div class="nav-icon">📊</div><div class="nav-label">Insights</div></div>
+      <div class="nav-item" onclick="switchNav(2,'screen-goals')"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+      <div class="nav-item" onclick="switchNav(3,'screen-mood')"><div class="nav-icon">💭</div><div class="nav-label">Mood</div></div>
+      <div class="nav-item" onclick="switchNav(4,'screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS SCREEN -->
+  <div class="screen" id="screen-insights">
+    <div class="topbar">
+      <div class="topbar-title">Spending Insights</div>
+      <div class="icon-btn">⬇️</div>
+    </div>
+    <div class="scroll-area">
+      <div style="display:flex;justify-content:center;margin-bottom:16px;">
+        <div class="insight-period">
+          <div class="period-btn active" onclick="setPeriod(this,'April')">April</div>
+          <div class="period-btn" onclick="setPeriod(this,'March')">March</div>
+          <div class="period-btn" onclick="setPeriod(this,'Q1')">Q1 2025</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-bottom:6px;">
+        <div style="font-size:28px;font-weight:500;color:var(--text);">₹38,240</div>
+        <div style="font-size:12px;color:var(--text3);">total spent · April 2025</div>
+        <div style="font-size:12px;color:var(--accent);margin-top:4px;">↓ 12% less than last month</div>
+      </div>
+
+      <div class="donut-wrap" style="margin-bottom:8px;">
+        <svg width="180" height="180" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#1E2029" stroke-width="24"/>
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#7B6EF6" stroke-width="24"
+            stroke-dasharray="452" stroke-dashoffset="452" stroke-linecap="round"
+            transform="rotate(-90 90 90)" id="d1"/>
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#C5F135" stroke-width="24"
+            stroke-dasharray="452" stroke-dashoffset="452" stroke-linecap="round"
+            transform="rotate(-90 90 90)" id="d2"/>
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#F5A623" stroke-width="24"
+            stroke-dasharray="452" stroke-dashoffset="452" stroke-linecap="round"
+            transform="rotate(-90 90 90)" id="d3"/>
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#4ECDC4" stroke-width="24"
+            stroke-dasharray="452" stroke-dashoffset="452" stroke-linecap="round"
+            transform="rotate(-90 90 90)" id="d4"/>
+        </svg>
+        <div class="donut-center">
+          <div class="donut-amt">₹38K</div>
+          <div class="donut-lbl">this month</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#7B6EF6;"></div>Rent 35%
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#C5F135;"></div>Food 22%
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#F5A623;"></div>Shopping 18%
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#4ECDC4;"></div>Others 25%
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">By Category</div></div>
+      <div class="cat-bars">
+        <div class="cat-bar-item">
+          <div class="cat-bar-header"><div class="cat-bar-name">🏠 Rent</div><div class="cat-bar-amt">₹13,500</div></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#7B6EF6;" data-w="90%"></div></div>
+        </div>
+        <div class="cat-bar-item">
+          <div class="cat-bar-header"><div class="cat-bar-name">🍕 Food & Dining</div><div class="cat-bar-amt">₹8,420</div></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#C5F135;" data-w="55%"></div></div>
+        </div>
+        <div class="cat-bar-item">
+          <div class="cat-bar-header"><div class="cat-bar-name">🛍 Shopping</div><div class="cat-bar-amt">₹6,890</div></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#F5A623;" data-w="45%"></div></div>
+        </div>
+        <div class="cat-bar-item">
+          <div class="cat-bar-header"><div class="cat-bar-name">🚗 Transport</div><div class="cat-bar-amt">₹3,200</div></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#4ECDC4;" data-w="20%"></div></div>
+        </div>
+        <div class="cat-bar-item">
+          <div class="cat-bar-header"><div class="cat-bar-name">🎬 Entertainment</div><div class="cat-bar-amt">₹2,840</div></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#FF6B6B;" data-w="18%"></div></div>
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">AI Insights</div></div>
+      <div class="insight-cards">
+        <div class="insight-card">
+          <div class="insight-pill pill-warn">⚠ Watch out</div>
+          <div class="insight-text">Your food delivery spend is up 34% from last month — mostly late-night orders. Consider cooking at home 2 more evenings a week to save ~₹2,000.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-pill pill-good">✓ Great habit</div>
+          <div class="insight-text">You've saved 47% of your income this month — well above the 20% benchmark for your age group. Keep it up!</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-pill pill-tip">💡 Smart tip</div>
+          <div class="insight-text">You have 3 active subscriptions totalling ₹1,848/month. Auditing these could free up money for your travel goal.</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav(0,'screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item active" onclick="switchNav(1,'screen-insights')"><div class="nav-icon">📊</div><div class="nav-label">Insights</div></div>
+      <div class="nav-item" onclick="switchNav(2,'screen-goals')"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+      <div class="nav-item" onclick="switchNav(3,'screen-mood')"><div class="nav-icon">💭</div><div class="nav-label">Mood</div></div>
+      <div class="nav-item" onclick="switchNav(4,'screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- GOALS SCREEN -->
+  <div class="screen" id="screen-goals">
+    <div class="topbar">
+      <div class="topbar-title">My Goals</div>
+      <div class="icon-btn">+</div>
+    </div>
+    <div class="scroll-area">
+      <div class="goal-score-card">
+        <div class="score-ring">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#1E2029" stroke-width="8"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#C5F135" stroke-width="8"
+              stroke-dasharray="201" stroke-dashoffset="60" stroke-linecap="round"
+              transform="rotate(-90 40 40)"/>
+          </svg>
+          <div class="score-num">
+            <div class="score-big">72</div>
+            <div class="score-max">/100</div>
+          </div>
+        </div>
+        <div class="score-info">
+          <div class="score-title">Financial Wellness Score</div>
+          <div class="score-desc">You're doing well! Set up an emergency fund to reach 80+.</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Active Goals</div>
+        <div class="section-link">3 of 5</div>
+      </div>
+      <div class="goals-list">
+        <div class="goal-card">
+          <div class="goal-card-top">
+            <div class="goal-icon-wrap" style="background:rgba(78,205,196,0.15);">✈️</div>
+            <div>
+              <div class="goal-title">Europe Trip</div>
+              <div class="goal-sub">Target: ₹1,20,000 · Due Jun 2026</div>
+            </div>
+          </div>
+          <div class="goal-progress-bar"><div class="goal-fill" style="width:62%;background:var(--accent4);"></div></div>
+          <div class="goal-footer">
+            <div class="goal-saved">₹74,400 saved</div>
+            <div class="goal-pct" style="color:var(--accent4);">62%</div>
+          </div>
+        </div>
+        <div class="goal-card">
+          <div class="goal-card-top">
+            <div class="goal-icon-wrap" style="background:rgba(197,241,53,0.12);">🏠</div>
+            <div>
+              <div class="goal-title">Emergency Fund</div>
+              <div class="goal-sub">Target: ₹2,16,000 · 6 months expenses</div>
+            </div>
+          </div>
+          <div class="goal-progress-bar"><div class="goal-fill" style="width:33%;background:var(--accent);"></div></div>
+          <div class="goal-footer">
+            <div class="goal-saved">₹71,280 saved</div>
+            <div class="goal-pct" style="color:var(--accent);">33%</div>
+          </div>
+        </div>
+        <div class="goal-card">
+          <div class="goal-card-top">
+            <div class="goal-icon-wrap" style="background:rgba(245,166,35,0.12);">📱</div>
+            <div>
+              <div class="goal-title">New MacBook</div>
+              <div class="goal-sub">Target: ₹1,60,000 · Due Dec 2025</div>
+            </div>
+          </div>
+          <div class="goal-progress-bar"><div class="goal-fill" style="width:81%;background:var(--accent3);"></div></div>
+          <div class="goal-footer">
+            <div class="goal-saved">₹1,29,600 saved</div>
+            <div class="goal-pct" style="color:var(--accent3);">81% · almost there!</div>
+          </div>
+        </div>
+      </div>
+      <button class="add-goal-btn">+ Add new goal</button>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav(0,'screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="switchNav(1,'screen-insights')"><div class="nav-icon">📊</div><div class="nav-label">Insights</div></div>
+      <div class="nav-item active" onclick="switchNav(2,'screen-goals')"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+      <div class="nav-item" onclick="switchNav(3,'screen-mood')"><div class="nav-icon">💭</div><div class="nav-label">Mood</div></div>
+      <div class="nav-item" onclick="switchNav(4,'screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- MONEY MOOD SCREEN -->
+  <div class="screen" id="screen-mood">
+    <div class="topbar">
+      <div class="icon-btn" onclick="showScreen('screen-home')">←</div>
+      <div class="topbar-title">Money Mood</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area">
+      <div class="mood-screen-head">
+        <div class="mood-date">Week of April 1–6, 2025</div>
+        <div class="mood-screen-title">How's your money feeling?</div>
+        <div class="mood-screen-sub">A quick weekly money reflection — takes 2 mins</div>
+      </div>
+
+      <div class="mood-question">How did spending feel this week?</div>
+      <div class="mood-options">
+        <div class="mood-opt selected" onclick="selectMood(this)">
+          <div class="mood-emoji-lg">😌</div>
+          <div class="mood-opt-label">Calm</div>
+        </div>
+        <div class="mood-opt" onclick="selectMood(this)">
+          <div class="mood-emoji-lg">😬</div>
+          <div class="mood-opt-label">Anxious</div>
+        </div>
+        <div class="mood-opt" onclick="selectMood(this)">
+          <div class="mood-emoji-lg">😤</div>
+          <div class="mood-opt-label">Regretful</div>
+        </div>
+        <div class="mood-opt" onclick="selectMood(this)">
+          <div class="mood-emoji-lg">🥳</div>
+          <div class="mood-opt-label">Celebratory</div>
+        </div>
+      </div>
+
+      <div class="mood-slider-wrap">
+        <div class="mood-slider-title">How in control did you feel? <span id="ctrl-val" style="color:var(--accent2);font-weight:500;">6/10</span></div>
+        <input type="range" min="1" max="10" value="6" step="1" class="mood-slider" id="ctrl-slider" oninput="updateSlider(this,'ctrl-val')">
+        <div class="slider-labels"><span>Not at all</span><span>Totally in control</span></div>
+      </div>
+
+      <div class="mood-slider-wrap">
+        <div class="mood-slider-title">Did you overspend? <span id="over-val" style="color:var(--accent2);font-weight:500;">3/10</span></div>
+        <input type="range" min="1" max="10" value="3" step="1" class="mood-slider" id="over-slider" oninput="updateSlider(this,'over-val')">
+        <div class="slider-labels"><span>Not really</span><span>Way too much</span></div>
+      </div>
+
+      <div class="mood-journal">
+        <div style="font-size:14px;color:var(--text2);margin-bottom:10px;">💬 Any quick thoughts? <span style="color:var(--text3);">(optional)</span></div>
+        <textarea rows="3" placeholder="e.g. I impulse-bought stuff when bored on Thursday..."></textarea>
+      </div>
+
+      <button class="cta-btn accent-green" onclick="saveMood()">Save this week's mood ✓</button>
+
+      <div class="mood-history">
+        <div class="section-header" style="margin-top:24px;">
+          <div class="section-title">This month</div>
+        </div>
+        <div class="mood-week">
+          <div class="mood-day-dot"><div class="dot-circle filled">😌</div><div class="dot-day">Mar 24</div></div>
+          <div class="mood-day-dot"><div class="dot-circle filled">😤</div><div class="dot-day">Mar 31</div></div>
+          <div class="mood-day-dot"><div class="dot-circle" style="background:var(--surface2);">·</div><div class="dot-day">Apr 6</div></div>
+        </div>
+        <div style="background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:8px;">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:6px;">Mood trend this month</div>
+          <div style="font-size:14px;color:var(--text2);line-height:1.6;">You felt <span style="color:var(--accent);">calm</span> 60% of the time. Your most anxious week was the last week of March — which matches your highest food delivery spend. </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav(0,'screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="switchNav(1,'screen-insights')"><div class="nav-icon">📊</div><div class="nav-label">Insights</div></div>
+      <div class="nav-item" onclick="switchNav(2,'screen-goals')"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+      <div class="nav-item active" onclick="switchNav(3,'screen-mood')"><div class="nav-icon">💭</div><div class="nav-label">Mood</div></div>
+      <div class="nav-item" onclick="switchNav(4,'screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE SCREEN -->
+  <div class="screen" id="screen-profile">
+    <div class="topbar">
+      <div class="topbar-title">Profile</div>
+      <div class="icon-btn">✏️</div>
+    </div>
+    <div class="scroll-area">
+      <div class="profile-hero">
+        <div class="profile-avatar">A</div>
+        <div class="profile-name">Aryan Mehta</div>
+        <div class="profile-role">Software Engineer · Bengaluru</div>
+        <div style="margin-top:12px;display:inline-flex;gap:8px;">
+          <div style="background:rgba(197,241,53,0.1);border:0.5px solid rgba(197,241,53,0.2);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--accent);">Member since Jan 2025</div>
+          <div style="background:rgba(123,110,246,0.1);border:0.5px solid rgba(123,110,246,0.2);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--accent2);">15-day streak 🔥</div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Account</div>
+        <div class="setting-item">
+          <div class="setting-left">
+            <div class="setting-icon">💳</div>
+            <div><div class="setting-label">Linked Accounts</div><div class="setting-sub">HDFC Bank, UPI</div></div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+        <div class="setting-item">
+          <div class="setting-left">
+            <div class="setting-icon">💰</div>
+            <div><div class="setting-label">Monthly Budget</div><div class="setting-sub">₹45,000 / month</div></div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Preferences</div>
+        <div class="setting-item">
+          <div class="setting-left">
+            <div class="setting-icon">🔔</div>
+            <div><div class="setting-label">Spending Alerts</div><div class="setting-sub">Alert at 80% of category</div></div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+        </div>
+        <div class="setting-item">
+          <div class="setting-left">
+            <div class="setting-icon">💭</div>
+            <div><div class="setting-label">Weekly Mood Reminder</div><div class="setting-sub">Every Sunday at 9 PM</div></div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+        </div>
+        <div class="setting-item">
+          <div class="setting-left">
+            <div class="setting-icon">🤖</div>
+            <div><div class="setting-label">AI Insights</div><div class="setting-sub">Personalised weekly analysis</div></div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">More</div>
+        <div class="setting-item">
+          <div class="setting-left"><div class="setting-icon">📤</div><div><div class="setting-label">Export Data</div></div></div>
+          <div class="setting-arrow">›</div>
+        </div>
+        <div class="setting-item">
+          <div class="setting-left"><div class="setting-icon">🔒</div><div><div class="setting-label">Privacy & Security</div></div></div>
+          <div class="setting-arrow">›</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchNav(0,'screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="switchNav(1,'screen-insights')"><div class="nav-icon">📊</div><div class="nav-label">Insights</div></div>
+      <div class="nav-item" onclick="switchNav(2,'screen-goals')"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+      <div class="nav-item" onclick="switchNav(3,'screen-mood')"><div class="nav-icon">💭</div><div class="nav-label">Mood</div></div>
+      <div class="nav-item active" onclick="switchNav(4,'screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const onboardSteps = [
+  { emoji:'💸', badge:'For first-job professionals', title:'Your money,<br>finally making sense', body:'Track spending, build goals, and understand your habits — without the spreadsheets or overwhelm.' },
+  { emoji:'🎯', badge:'Goal-based saving', title:'Set goals that<br>actually motivate you', body:'From emergency funds to dream trips — break big goals into weekly micro-saves that feel achievable.' },
+  { emoji:'💭', badge:'Unique feature', title:'Meet Money Mood', body:'A weekly 2-minute reflection to connect how you feel with how you spend — the emotional side of finance.' }
+];
+let obStep = 0;
+
+function obNext() {
+  if(obStep < 2) {
+    obStep++;
+    const s = onboardSteps[obStep];
+    document.getElementById('ob-emoji').textContent = s.emoji;
+    document.getElementById('ob-badge').textContent = s.badge;
+    document.getElementById('ob-title').innerHTML = s.title;
+    document.getElementById('ob-body').textContent = s.body;
+    for(let i=0;i<3;i++) {
+      const d = document.getElementById('odot-'+i);
+      d.classList.toggle('active', i===obStep);
+    }
+    if(obStep===2) document.getElementById('ob-next-btn').textContent = 'Start tracking →';
+  } else {
+    showScreen('screen-home');
+    setTimeout(animateBars, 400);
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 'screen-insights') setTimeout(animateBars, 300);
+}
+
+function switchNav(idx, screenId) {
+  showScreen(screenId);
+  const screens = ['screen-home','screen-insights','screen-goals','screen-mood','screen-profile'];
+  screens.forEach(s => {
+    const navs = document.querySelectorAll('#'+s+' .nav-item');
+    navs.forEach((n,i) => n.classList.toggle('active', i===idx));
+  });
+}
+
+function animateBars() {
+  document.querySelectorAll('.cat-bar-fill').forEach(bar => {
+    const w = bar.getAttribute('data-w');
+    if(w) { bar.style.transition = 'width 0.9s cubic-bezier(0.4,0,0.2,1)'; bar.style.width = w; }
+  });
+  animateDonut();
+}
+
+function animateDonut() {
+  const circ = 452;
+  const segs = [
+    { id:'d1', pct:0.35, color:'#7B6EF6', start:0 },
+    { id:'d2', pct:0.22, color:'#C5F135', start:0.35 },
+    { id:'d3', pct:0.18, color:'#F5A623', start:0.57 },
+    { id:'d4', pct:0.25, color:'#4ECDC4', start:0.75 },
+  ];
+  segs.forEach(s => {
+    const el = document.getElementById(s.id);
+    if(!el) return;
+    const len = circ * s.pct;
+    const offset = circ - len;
+    const rot = -90 + (s.start * 360);
+    el.style.transition = 'stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1), stroke-dasharray 1s';
+    el.setAttribute('transform','rotate('+rot+' 90 90)');
+    el.style.strokeDasharray = len + ' ' + (circ - len);
+    el.style.strokeDashoffset = '0';
+  });
+}
+
+function updateSlider(el, outId) {
+  const v = el.value;
+  document.getElementById(outId).textContent = v + '/10';
+  const pct = ((v-1)/9)*100;
+  el.style.background = 'linear-gradient(to right, var(--accent2) '+pct+'%, var(--surface3) '+pct+'%)';
+}
+
+function selectMood(el) {
+  document.querySelectorAll('.mood-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function setPeriod(el, period) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function saveMood() {
+  const btn = document.querySelector('#screen-mood .cta-btn');
+  btn.textContent = '✓ Mood saved for this week!';
+  btn.style.background = '#2a5a1a';
+  btn.style.color = 'var(--accent)';
+  setTimeout(() => {
+    btn.textContent = 'Save this week\'s mood ✓';
+    btn.style.background = 'var(--accent)';
+    btn.style.color = '#0E0F14';
+  }, 2500);
+}
+
+setTimeout(() => {
+  document.querySelectorAll('.cat-bar-fill').forEach(b => b.style.width = '0%');
+}, 0);
+</script>
